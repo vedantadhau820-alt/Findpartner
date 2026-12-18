@@ -24,6 +24,35 @@
     try { const url = new URL(n, location.origin); return n && n.startsWith('/') && url.origin === location.origin ? url.pathname + url.search : fallback; } catch (_) { return fallback; }
   }
 
+  const signup = document.querySelector('form[data-api="/api/signup"]');
+  if (signup) {
+    const {email, password, confirm_password: repeat, name: fullName} = signup.elements;
+    password.setAttribute('aria-describedby', 'pw-help');
+    function validate() {
+      const [local, domain, extra] = email.value.split('@');
+      const labels = (domain || '').split('.');
+      const valid = extra === undefined && local.length > 0 && local.length <= 64 &&
+        !local.startsWith('.') && !local.endsWith('.') && !local.includes('..') &&
+        labels.length > 1 && /^[a-z]{2,63}$/i.test(labels.at(-1)) &&
+        labels.every(v => /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i.test(v));
+      email.setCustomValidity(email.value && !valid ? 'Enter an email like name@example.com.' : '');
+      fullName.setCustomValidity(fullName.value && !/\p{L}/u.test(fullName.value) ? 'Include letters in your name.' : '');
+      const pw = password.value;
+      let issue = '';
+      if (/[\s\p{C}]/u.test(pw)) issue = 'Remove spaces and hidden characters.';
+      else if (pw && (Array.from(pw).length < 8 || !/\p{L}/u.test(pw) || !/[0-9]/.test(pw) || !/[^\p{L}\p{N}\s]/u.test(pw)))
+        issue = 'Use 8–128 characters including a letter, digit and special character.';
+      password.setCustomValidity(issue);
+      repeat.setCustomValidity(repeat.value && repeat.value !== pw ? 'Passwords do not match.' : '');
+    }
+    signup.addEventListener('input', validate);
+    signup.addEventListener('change', validate);
+    signup.addEventListener('submit', e => {
+      validate();
+      if (!signup.reportValidity()) { e.preventDefault(); e.stopImmediatePropagation(); }
+    }, true);
+  }
+
   /* ---- generic forms: <form data-api="/api/..." data-next="/page/{id}"> ---- */
   document.querySelectorAll('form[data-api]').forEach(function (form) {
     form.addEventListener('submit', async function (e) {
@@ -40,7 +69,7 @@
       Array.from(form.elements).forEach(function (el) {
         if (!el.name || el.type === 'file') return;
         if (el.type === 'checkbox') { body[el.name] = el.checked; return; }
-        const v = el.value.trim();
+        const v = el.type === 'password' ? el.value : el.value.trim();
         if (v === '') return;
         const t = el.dataset.type;
         if (t === 'int') body[el.name] = Number(v);
@@ -180,7 +209,7 @@
   if (mapEl && window.L) {
     const home = [parseFloat(mapEl.dataset.lat), parseFloat(mapEl.dataset.lng)];
     const map = L.map(mapEl, { scrollWheelZoom: false }).setView(home, 16);
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap' }).addTo(map);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>'  }).addTo(map);
     function pin(ll, cls, label) {
       L.marker(ll, { title: label, icon: L.divIcon({ className: '', html: '<div class="pin-marker ' + cls + '"></div>', iconSize: [26, 26], iconAnchor: [13, 26] }) })
         .addTo(map).bindPopup(Object.assign(document.createElement('span'), {textContent: label}));

@@ -37,6 +37,7 @@ def integer(value, field, low, high):
     return result
 
 def coordinate(value, limit):
+    if isinstance(value, bool): raise ValueError("Enter a numeric coordinate.")
     if value is None or value == "":
         return None
     try:

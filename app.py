@@ -1,4 +1,5 @@
 import os
+from http.client import HTTPException
 import re
 import json
 import sqlite3
@@ -847,10 +848,24 @@ def create_app(config=None):
             email = tidy(d.get("email"), "Email", 120, True).lower()
             pw = d.get("password")
             area = tidy(d.get("area", d.get("college")), "Area", 120)
-            if not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", email):
-                raise ValueError("Enter a valid email address.")
+            if not any(ch.isalpha() for ch in name):
+                raise ValueError("Enter a name containing letters.")
+            local, _, domain = email.partition("@")
+            labels = domain.split(".")
+            if (len(local) > 64 or not re.fullmatch(r"[a-z0-9!#$%&'*+/=?^_`{|}~.-]+", local)
+                    or local.startswith(".") or local.endswith(".") or ".." in local
+                    or len(labels) < 2 or not re.fullmatch(r"[a-z]{2,63}", labels[-1])
+                    or any(not re.fullmatch(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?", part) for part in labels)):
+                raise ValueError("Use an email like name@example.com.")
             if not isinstance(pw, str) or not 8 <= len(pw) <= 128:
                 raise ValueError("Use a password of 8 to 128 characters.")
+            if not pw.isprintable() or any(ch.isspace() for ch in pw):
+                raise ValueError("Passwords cannot contain spaces or hidden characters.")
+            if not (any(ch.isalpha() for ch in pw) and re.search(r"[0-9]", pw)
+                    and any(not ch.isalnum() for ch in pw)):
+                raise ValueError("Include a letter, a digit and a special character.")
+            if "confirm_password" in d and d["confirm_password"] != pw:
+                raise ValueError("Passwords do not match.")
         except ValueError as e: return bad(str(e))
         if User.query.filter(db.func.lower(User.email)==email).first():
             return bad("That email already has an account.", 409)
@@ -884,6 +899,24 @@ def create_app(config=None):
     @api_login
     def whoami():
         return jsonify(me().to_dict())
+
+    @app.post("/api/listing-location")
+    @api_login
+    def listing_location():
+        from listing_location import lookup
+        try:
+            query = tidy(payload().get("query"), "Public address", 120, True)
+            if len(query) < 3 or not query.isprintable():
+                raise ValueError("Enter an area or public landmark and city.")
+        except ValueError as e:
+            return bad(str(e))
+        try:
+            matches = lookup(query)
+        except (OSError, ValueError, HTTPException):
+            return bad("Search unavailable. Enter coordinates manually or try again later.", 503)
+        if matches is None:
+            return bad("Please wait a moment before searching again.", 429)
+        return jsonify(results=matches)
 
     @app.get("/api/listings")
     @api_login

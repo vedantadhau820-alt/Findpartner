@@ -28,6 +28,10 @@
     {% if l.description %}<p>{{ l.description }}</p>{% endif %}
     {{ breakdown(l) }}
     <h2>Around the corner</h2>{% if l.image_path and l.image_path.startswith("demo/") %}<p class="soft">Nearby facilities and map coordinates are fictional demonstrations.</p>{% endif %}
+    {% if l.lat is not none and l.lng is not none %}
+    <p class="soft">Latitude {{ l.lat }} · Longitude {{ l.lng }}</p>
+    <p><a class="btn" target="_blank" rel="noopener noreferrer" href="https://www.google.com/maps/search/?api=1&amp;query={{ l.lat }}%2C{{ l.lng }}">Open in Google Maps ↗</a></p>
+    {% endif %}
     <div class="nearby">
       {% if l.lat is not none and l.lng is not none %}<div class="map-frame" id="map" data-lat="{{ l.lat }}" data-lng="{{ l.lng }}" data-places='{{ places_json|tojson }}' role="img" aria-label="Map of places near this room"></div>
       {% else %}<div class="notice notice--empty"><p>No map pin for this room yet.</p></div>{% endif %}

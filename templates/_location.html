@@ -1,0 +1,17 @@
+<section class="location-picker" aria-label="Listing location">
+  <p class="soft">Use a public landmark or neighbourhood and city. The address and pin appear on your listing. Leave out private details and flat numbers.</p>
+  <button class="btn" type="button" id="find-location">Find on map</button>
+  <small>Search sends the address above to Photon. Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>.</small>
+  <p id="location-status" role="status"></p>
+  <div id="location-options" hidden><label for="location-result">Choose the matching location</label><select id="location-result"></select></div>
+  <div id="location-map" hidden aria-label="Listing location preview"></div>
+  <div class="two-columns">
+  {% for key, label, limit in [('lat','Latitude',90),('lng','Longitude',180)] %}
+    <div class="field"><label for="{{ key }}">{{ label }}</label>
+    <input id="{{ key }}" name="{{ key }}" type="number" step="any" min="-{{ limit }}" max="{{ limit }}" data-type="float" value="{{ l|attr(key) if l is defined and l|attr(key) is not none else '' }}"></div>
+  {% endfor %}
+  </div>
+  <p class="soft">Coordinates are optional. Enter both manually or search, then click the map or drag the pin to adjust it.</p>
+  <a id="google-location" target="_blank" rel="noopener noreferrer" hidden>Open in Google Maps ↗</a>
+  <button type="button" id="clear-location" class="btn secondary btn--sm">Clear pin</button>
+</section>

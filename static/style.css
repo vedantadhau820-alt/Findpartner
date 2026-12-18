@@ -146,3 +146,13 @@ h1{letter-spacing:-1.2px;font-size:clamp(29px,3.3vw,44px);line-height:1.15}h2{fo
 .chat-compose .err{margin:6px 0 0}.chat-compose .err:empty{display:none}
 .chat-paused{font-size:13px;margin:0;padding:14px 18px;background:#f3f5f3}
 @media(max-width:560px){.chat-shell{padding-top:14px}.chat-header,.chat-history,.chat-compose{padding-inline:12px}.chat-heading h1{font-size:18px}.chat-header{gap:8px}.chat-header .avatar{width:34px;height:34px}.chat-header button{font-size:12px;padding:8px}.chat-history{height:clamp(230px,43vh,430px)}.chat-bubble{max-width:91%}.chat-compose-row{gap:6px}}
+
+.location-picker{margin:12px 0 22px;min-width:0}
+.location-picker small{display:block;margin-top:8px;color:var(--muted)}
+.location-picker [hidden]{display:none!important}
+.location-picker select{width:100%;min-width:0;text-overflow:ellipsis}
+#location-map{height:260px;border:1px solid var(--border);border-radius:8px;margin:12px 0;z-index:0}
+.listing-point{background:#216458;border:3px solid white;border-radius:50%;box-shadow:0 0 0 2px #216458,0 2px 7px #0004}
+#location-status{color:#216458;font-size:14px}
+#google-location{margin-right:12px;display:inline-block;margin-bottom:8px}
+.location-picker .field{min-width:0}

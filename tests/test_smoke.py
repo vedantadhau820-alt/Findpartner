@@ -526,6 +526,48 @@ class WorkflowTests(unittest.TestCase):
         self.assertIn(b"Message 4",earlier)
         self.assertNotIn(b"Message 104",earlier)
 
+    def test_strict_signup(self):
+        c=self.app.test_client()
+        good={"name":"Demo","email":"demo+test@example.com","password":"abcde12!"}
+        for addr in ["bad","a@b","a@@example.com","x..y@example.org","a@-bad.org","a b@example.org"]:
+            self.assertEqual(self.api(c,"/api/signup",{**good,"email":addr}).status_code,400)
+        for pw in ["abcdefg1","abcdefg!","1234567!"," abcde12!","abcde12! ","abc de12!","abcde12!\t","a1!"]:
+            self.assertEqual(self.api(c,"/api/signup",{**good,"password":pw}).status_code,400)
+        self.assertEqual(self.api(c,"/api/signup",{**good,"confirm_password":"wrong"}).status_code,400)
+        self.assertEqual(self.api(c,"/api/signup",good).status_code,201)
+
+    def test_location_search(self):
+        from unittest.mock import patch,MagicMock
+        import listing_location as loc
+        loc._cache.clear();loc._last=-100
+        url="/api/listing-location"
+        self.assertEqual(self.a.post(url,json={"query":"Pune"}).status_code,403)
+        self.assertEqual(self.api(self.app.test_client(),url,{"query":"Pune"}).status_code,401)
+        self.assertEqual(self.api(self.a,url,{"query":" "}).status_code,400)
+        res=MagicMock()
+        res.__enter__.return_value.read.return_value=json.dumps({"features":[
+            {"geometry":{"coordinates":[73.8,18.5]},"properties":{"name":"Demo","city":"Pune"}},
+            {"geometry":{"coordinates":[73.8,999]},"properties":{"name":"Invalid"}}]}).encode()
+        with patch.object(loc,"urlopen",return_value=res) as mock:
+            for _ in range(2):
+                self.assertEqual(self.api(self.a,url,{"query":"Demo Pune"}).json["results"],
+                                    [{"label":"Demo, Pune","lat":18.5,"lng":73.8}])
+            self.assertEqual(mock.call_count,1)
+            self.assertEqual(self.api(self.a,url,{"query":"Other Pune"}).status_code,429)
+        loc._last=-100
+        with patch.object(loc,"urlopen",side_effect=TimeoutError()):
+            self.assertEqual(self.api(self.a,url,{"query":"Other Pune"}).status_code,503)
+        loc._cache.clear();loc._last=-100
+
+    def test_map_storage(self):
+        lid=self.listing(lat=18.5,lng=73.8)
+        self.assertIn(b'query=18.5%2C73.8',self.a.get(f"/listing/{lid}").data)
+        self.assertIn(b'id="find-location"',self.owner.get(f"/listings/{lid}/edit").data)
+        fields=dict(title="Test",area="Pune",rent=5000,kind="room")
+        self.assertEqual(self.post(self.owner,f"/listings/{lid}/edit",lat="91",lng="73",**fields).status_code,400)
+        self.assertEqual(self.post(self.owner,f"/listings/{lid}/edit",lat="0",lng="0",**fields).status_code,302)
+        self.assertIn(b'query=0.0%2C0.0',self.a.get(f"/listing/{lid}").data)
+
     def test_routes_render(self):
         lid=self.listing()
         for route in ["/","/pin","/dashboard","/matches","/quiz","/requests","/flat","/saved","/profile/edit","/chat",f"/listing/{lid}",f"/listings/{lid}/edit","/guide"]:
