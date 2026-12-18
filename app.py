@@ -1,5 +1,6 @@
 import os
 from http.client import HTTPException
+from urllib.error import HTTPError, URLError
 import re
 import json
 import sqlite3
@@ -912,8 +913,17 @@ def create_app(config=None):
             return bad(str(e))
         try:
             matches = lookup(query)
-        except (OSError, ValueError, HTTPException):
-            return bad("Search unavailable. Enter coordinates manually or try again later.", 503)
+        except (OSError, ValueError, HTTPException) as exc:
+            # Avoid logging the query, coordinates, endpoint or response body.
+            app.logger.warning("Location lookup failed: %s HTTP %s",
+                               type(exc).__name__, getattr(exc, "code", "-"))
+            if isinstance(exc, TimeoutError) or (isinstance(exc, URLError) and isinstance(exc.reason, TimeoutError)):
+                return bad("Address lookup timed out.", 503)
+            if isinstance(exc, HTTPError) and exc.code == 429:
+                return bad("The map provider is busy. Try again later.", 429)
+            if not os.getenv("PHOTON_URL", "https://photon.komoot.io/api/").strip().startswith("https://"):
+                return bad("Address search is disabled on this server.", 503)
+            return bad("The address service could not return a result.", 503)
         if matches is None:
             return bad("Please wait a moment before searching again.", 429)
         return jsonify(results=matches)

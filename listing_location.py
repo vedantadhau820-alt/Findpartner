@@ -26,7 +26,7 @@ def lookup(query):
         _last = now
     url = endpoint + "?" + urlencode({"q": query, "limit": 5, "lang": "en"})
     req = Request(url, headers={"User-Agent": "FindPartner-MCA-Demo/1.0", "Accept":"application/json"})
-    with urlopen(req, timeout=6) as response:
+    with urlopen(req, timeout=15) as response:
         data = json.loads(response.read(250000))
     if not isinstance(data, dict) or not isinstance(data.get("features"), list):
         raise ValueError("Invalid search response")

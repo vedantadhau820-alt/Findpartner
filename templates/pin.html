@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}List your place | FindPartner{% endblock %}
 {% block head %}<link rel="stylesheet" href="{{ url_for('static',filename='vendor/leaflet/leaflet.css') }}">{% endblock %}
-{% block scripts %}<script src="{{ url_for('static',filename='vendor/leaflet/leaflet.js') }}"></script><script src="{{ url_for('static',filename='listing-location.js') }}" defer></script>{% endblock %}
+{% block scripts %}<script src="{{ url_for('static',filename='vendor/leaflet/leaflet.js') }}"></script><script src="{{ url_for('static',filename='listing-location.js',v='2') }}" defer></script>{% endblock %}
 {% block content %}
 <section style="padding-block:2.5rem;max-width:800px;margin:auto">
   <h1>List a room or property</h1>

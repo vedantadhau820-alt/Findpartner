@@ -25,6 +25,21 @@ def run(browser,w):
         p.click("form[data-api] button[type=submit]");p.wait_for_url(base+"/")
         p.goto(base+"/pin")
         p.fill("#area","Demo Park, Pune");p.fill("#title","Demo Room");p.fill("#rent","5000")
+        assert "Demo%20Park" in p.get_attribute("#address-search","href")
+        with patch("listing_location.lookup",side_effect=TimeoutError()):
+            p.click("#find-location")
+            p.wait_for_selector("#location-map:visible")
+            assert "timed out" in p.inner_text("#location-status")
+        assert p.input_value("#lat")=="" and p.input_value("#lng")==""
+        p.locator("#location-map").click(position={"x":135,"y":125})
+        assert p.input_value("#lat") and p.input_value("#lng")
+        p.click("#clear-location")
+        p.click("#paste-location summary")
+        p.fill("#coordinate-pair","99, 181");p.click("#apply-pair")
+        assert not p.input_value("#lat")
+        p.fill("#coordinate-pair","18.52, 73.85");p.click("#apply-pair")
+        assert p.input_value("#lat")=="18.520000" and p.input_value("#lng")=="73.850000"
+        p.click("#clear-location")
         with patch("listing_location.lookup",return_value=[dict(label="Demo Park",lat=18.5,lng=73.8),dict(label="Demo North",lat=18.55,lng=73.82)]):
             p.click("#find-location");p.wait_for_selector(".listing-point")
         assert p.input_value("#lat")=="18.500000"

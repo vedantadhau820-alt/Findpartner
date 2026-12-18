@@ -1,5 +1,5 @@
 {% extends 'base.html' %}{% block title %}Edit property | FindPartner{% endblock %}{% block head %}<link rel="stylesheet" href="{{ url_for('static',filename='vendor/leaflet/leaflet.css') }}">{% endblock %}
-{% block scripts %}<script src="{{ url_for('static',filename='vendor/leaflet/leaflet.js') }}"></script><script src="{{ url_for('static',filename='listing-location.js') }}" defer></script>{% endblock %}
+{% block scripts %}<script src="{{ url_for('static',filename='vendor/leaflet/leaflet.js') }}"></script><script src="{{ url_for('static',filename='listing-location.js',v='2') }}" defer></script>{% endblock %}
 {% block content %}
 <section class="page-heading"><div><h1>Edit property</h1><p>Manage photos, pricing, occupancy, facilities and amenities.</p></div><a class="btn" href="{{ url_for('dashboard') }}">Back to account</a></section>
 <form class="panel editor" method="post" enctype="multipart/form-data">
