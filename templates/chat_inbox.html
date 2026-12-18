@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Chat | FindPartner{% endblock %}
+{% block content %}
+<section class="page-heading"><div><h1>Chat</h1><p>Message accepted roommate connections and property contacts without sharing email addresses.</p></div><a class="btn" href="{{ url_for('requests_page') }}">View requests</a></section>
+<section class="panel chat-inbox">
+{% for c in contacts %}
+<a class="chat-contact" href="{{ url_for('chat_page',other=c.user.id) }}">
+  <span class="avatar">{{ c.user.name[:1]|upper }}</span>
+  <span class="chat-contact-body"><strong>{{ c.user.name }}</strong><small>{% if c.latest %}{{ 'You: ' if c.latest.sender_id==user.id }}{{ c.latest.body|truncate(72,true) }}{% elif c.state.can_send %}Start a conversation{% else %}Messaging paused{% endif %}</small></span>
+  <span class="chat-contact-meta">{% if c.unread %}<span class="nav-count">{{ c.unread }}</span>{% endif %}{% if c.latest %}<small>{{ c.latest.created_at.strftime('%d %b') }}</small>{% endif %}</span>
+</a>
+{% else %}
+<div class="empty-state"><h2>No conversations yet</h2><p>Chat becomes available after a roommate request or property visit is accepted.</p><a class="btn btn--primary" href="{{ url_for('requests_page') }}">My requests</a> <a class="btn" href="{{ url_for('matches_page') }}">Find roommates</a></div>
+{% endfor %}
+</section>
+{% endblock %}

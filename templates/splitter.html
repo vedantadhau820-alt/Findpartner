@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Expenses | FindPartner{% endblock %}
+{% block content %}
+<section style="padding-block:2.5rem">
+{% if not flat and not booked %}<div class="empty-state expense-gate"><div class="gate-icon">⌂</div><h1>Expenses unlock after confirmed residence</h1><p>Confirm a property booking or accept a roommate move-in invitation and wait for the property owner to confirm your residence. Your expense group is created automatically.</p><a class="btn btn--primary" href="{{ url_for('board') }}">Explore homes</a> <a class="btn" href="{{ url_for('requests_page') }}">Check my requests & roommate invitations</a></div>
+{% elif not flat %}<div class="empty-state expense-gate"><h2>⏳ Waiting for confirmed roommates</h2><p>Your expense group is created automatically after a confirmed booking or roommate move-in. Only confirmed residents are included.</p><a class="btn btn--primary" href="{{ url_for('requests_page') }}">View booking offers</a></div>
+{% else %}
+  <section class="page-heading"><div><p class="eyebrow">SHARED MONEY</p><h1>{{ flat.name }} · Expenses</h1><p>Track bills and see who owes whom, without complicated calculations.</p></div></section>
+  <div id="expense-config" data-members="{{ active_members|length }}" hidden></div>
+  <div class="stats-grid"><div class="stat-card"><span>This month · Total</span><strong>{{ month_total|inr }}</strong></div><div class="stat-card"><span>This month · Your actual shares</span><strong>{{ month_share|inr }}</strong></div><div class="stat-card"><span>All time · Total</span><strong>{{ ledger[0]|inr }}</strong></div><div class="stat-card"><span>Group members</span><strong>{{ active_members|length }}</strong></div></div>
+  <section class="panel group-members-panel"><div class="section-head"><div><h2>Roommates in this group</h2><p class="soft">Only confirmed residents share newly entered bills.</p></div><a class="btn" href="{{ url_for('requests_page') }}">Manage invitations</a></div><div class="group-member-list">
+{% for m in active_members %}<span class="group-member"><span class="avatar">{{ m.user.name[:1]|upper }}</span>{{ m.user.name }}{% if m.user_id==user.id %} <small>(you)</small>{% endif %}</span>{% endfor %}</div>
+<details class="move-in-options" id="add-roommate"><summary>+ Add roommate</summary>
+{% if invite_choices %}<form method="post" action="{{ url_for('invite_roommate_move_in') }}" class="move-in-invite"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="listing_id" value="{{ flat.listing_id }}"><label for="expense-roommate">Choose an accepted roommate connection</label><select name="connection_id" id="expense-roommate" required>{% for choice in invite_choices %}<option value="{{ choice.connection.id }}">{{ choice.person.name }}</option>{% endfor %}</select><p class="soft">They must accept and the owner must confirm their residence before joining this group.</p><button class="btn btn--primary" type="submit">Send move-in invitation</button></form>
+{% else %}<p class="soft">Connect with a roommate who is not yet in your group first.</p><a class="btn" href="{{ url_for('matches_page') }}">Find roommates</a>{% endif %}</details>
+</section>
+<div class="panel"><h2>How splitting works</h2><p>When someone records a bill, the amount is divided equally among the {{ active_members|length }} currently confirmed group members. The payer is credited for the full amount. Adding a roommate affects only new expenses; historical shares stay unchanged.</p><div class="split-example"><strong>Example:</strong> ₹900 ÷ 3 people = <strong>₹300 each</strong>. If you pay ₹900, the other two owe you ₹300 each.</div></div><div class="panel"><h2>This month · Who owes whom?</h2><div class="balance-list">{% for b in monthly_balances %}<p>{{ b.user }} · share {{ b.share|inr }}: {% if b.net >= 0 %}<span class="gets">receives {{ b.net|inr }}</span>{% else %}<span class="owes">owes {{ (-b.net)|inr }}</span>{% endif %}</p>{% endfor %}</div></div>
+  <p class="soft">Overall balances below include all recorded expenses. Opt in to email reminders under Edit profile. SMTP must be configured and the daily reminder command scheduled. No payments are processed.</p>
+  {% if reminders %}<div class="reminder-banner">🔔 <strong>Payment reminder:</strong> {{ reminders|length }} expense{{ "" if reminders|length == 1 else "s" }} due tomorrow — {% for e in reminders %}{{ e.label }} ({{ e.amount|inr }}){% if not loop.last %}, {% endif %}{% endfor %} <button type="button" class="btn btn--sm reminder-enable" id="enable-reminders">Enable browser reminder</button></div>{% endif %}
+  <div class="two-columns expense-layout"><section class="panel"><h2>Expense history</h2><a class="btn btn--sm" href="{{ url_for('export_expenses') }}">Download CSV</a><div class="table-scroll"><table>
+    <thead><tr><th>Date</th><th>Category / What</th><th>Paid by</th><th>Due</th><th class="num">Amount</th></tr></thead>
+    <tbody>{% for e in flat.expenses %}<tr><td>{{ e.spent_on.strftime('%d %b') }}</td><td>{{ e.category }} · {{ e.label }}</td><td>{{ e.payer.name }}</td><td>{{ e.due_date.strftime('%d %b') if e.due_date else "—" }}</td><td class="num">{{ e.amount|inr }}<details><summary>Shares</summary>{% for share in e.shares %}<div>{{ share.user.name }}: {{ share.amount|inr }}</div>{% else %}<small>Legacy snapshot missing</small>{% endfor %}</details></td></tr>
+      {% else %}<tr><td colspan="5">Empty page. Add the first expense.</td></tr>{% endfor %}</tbody>
+    <tfoot><tr><td colspan="4">All-time total</td><td class="num">{{ ledger[0]|inr }}</td></tr>
+      {% for b in ledger[2] %}<tr><td colspan="4">{{ b.user }} · share {{ b.share|inr }}</td><td class="num">{% if b.net >= 0 %}<span class="gets">gets {{ b.net|inr }}</span>{% else %}<span class="owes">owes {{ (-b.net)|inr }}</span>{% endif %}</td></tr>{% endfor %}</tfoot>
+  </table></div></section><section class="panel"><h2>+ Add an expense</h2><p class="soft">Enter what you paid. FindPartner divides the total equally between group members.</p>
+  <form data-api="/api/flats/{{ flat.id }}/expenses" style="margin-top:1.2rem;display:grid;gap:.6rem;max-width:420px">
+    <div class="field"><label for="category">Category</label><select id="category" name="category"><option>Rent</option><option>Electricity</option><option>Wi-Fi</option><option>Groceries</option><option>Maintenance</option><option>Gas</option><option>Other</option></select></div>
+    <div class="field"><label for="label">Expense name</label><input id="label" name="label" placeholder="Monthly electricity bill" required></div>
+    <div class="field"><label for="amount">Total bill amount (₹)</label><input id="amount" name="amount" type="number" min="0.01" step="0.01" inputmode="decimal" required></div>
+    <div class="field"><label for="spent_on">Expense date</label><input type="date" id="spent_on" name="spent_on" value="{{ today }}" max="{{ today }}"></div><div class="field"><label for="due_date">Payment due date (optional)</label><input id="due_date" name="due_date" type="date"></div>
+    <p class="soft" id="split-preview" aria-live="polite">Enter an amount to preview the split.</p><p class="err" data-error role="alert"></p><button class="btn btn--primary btn--sm" type="submit">Save and split equally</button></form></section></div>
+{% endif %}
+</section>
+{% endblock %}
+{% block scripts %}<script>
+document.addEventListener("DOMContentLoaded", function () {
+ const amount = document.getElementById("amount");
+ const preview = document.getElementById("split-preview");
+ const config = document.getElementById("expense-config");
+ if (amount && preview && config) {
+  amount.addEventListener("input", function () {
+   const n = Number(amount.value);
+   const count = Number(config.dataset.members);
+   preview.textContent = n > 0 && count > 0 ? "₹" + (n / count).toFixed(2) + " per person · " + count + " confirmed members" : "Enter an amount to preview the split.";
+  });
+ }
+});
+</script>{% endblock %}

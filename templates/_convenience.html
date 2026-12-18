@@ -1,0 +1,22 @@
+{% macro rating(l) -%}
+{% set c=l.convenience %}
+<div class="convenience-rating" aria-label="Convenience rating: {{ c.score|string+' out of 10' if c.score is not none else 'not rated' }}">
+  <span class="convenience-label">Convenience</span>
+  {% if c.score is not none %}<strong>{{ '%.1f'|format(c.score) }}<small>/10</small></strong>{% if c.covered<3 %}<span class="convenience-coverage" title="Missing categories do not earn points">{{ c.covered }}/3 reported</span>{% endif %}
+  {% else %}<span class="convenience-unknown">Not rated</span>{% endif %}
+</div>
+{%- endmacro %}
+{% macro breakdown(l) -%}
+{% set c=l.convenience %}
+<section class="panel convenience-panel">
+  <div class="section-head"><div><h2>Convenience rating</h2><p class="soft">Nearest reported essential facilities</p></div><div class="convenience-value">{% if c.score is not none %}<strong>{{ '%.1f'|format(c.score) }}</strong><small>/10</small>{% else %}<strong>—</strong>{% endif %}</div></div>
+  <div class="convenience-details">
+    {% for key,g in c.groups.items() %}<div class="facility-line">
+      <div><strong>{{ g.label }}</strong><small>{{ g.name or 'Distance not provided' }}</small></div>
+      <div class="facility-distance">{% if g.distance_m is not none %}<b>{{ g.distance_m|dist }}</b><small>{{ g.points }}/10 points</small>{% else %}<b>—</b><small>Not reported</small>{% endif %}</div>
+    </div>{% endfor %}
+  </div>
+  <p class="soft">Based on listing-provided distances, not live maps or verified travel times. Each category contributes equally. Missing categories earn no points ({{ c.covered }} of 3 reported).</p>
+  <details class="score-explanation"><summary>How the rating is calculated</summary><p>Nearest facility in each category: 250 m or less = 10 points; 251–500 m = 8; 501 m–1 km = 6; 1–2 km = 4; 2–5 km = 2; farther = 0. Add the three category scores and divide by 3.</p><p>When no distances are recorded, the home is not rated.</p></details>
+</section>
+{%- endmacro %}

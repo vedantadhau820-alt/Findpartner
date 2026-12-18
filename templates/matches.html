@@ -1,0 +1,20 @@
+{% extends "base.html" %}{% from "_visit_options.html" import home_visits with context %}{% from "_move_in.html" import invite_form with context %}{% block title %}Find roommates | FindPartner{% endblock %}{% block content %}
+<section class="page-heading"><div><p class="eyebrow">MEET YOUR MATCH</p><h1>Find a compatible roommate</h1><p>Compare lifestyles, respond to connection requests and request visits to listed homes. Compatibility scores are suggestions, not guarantees.</p></div><div class="action-row"><a class="btn" href="{{ url_for('requests_page') }}">My requests{% if pending_count %} ({{ pending_count }}){% endif %}</a><a class="btn" href="{{ url_for('board',seeking_roommate=1) }}">Browse roommate openings</a><a class="btn" href="{{ url_for('quiz_page') }}">Update quiz</a></div></section>
+{% if matches is none %}<div class="empty-state"><h2>Start with your lifestyle quiz</h2><p>Answer a few questions to find people with similar habits.</p><a class="btn btn--primary" href="{{ url_for('quiz_page') }}">Take quiz</a></div>
+{% elif not matches %}<div class="empty-state"><h2>No other matches yet</h2><p>More people will appear once they complete the quiz.</p></div>
+{% else %}<div class="roommate-grid">{% for m in matches %}{% set connection=connections.get(m.user.id) %}
+<article class="roommate-card"><div class="roommate-top"><div class="avatar">{{ m.user.name[:1]|upper }}</div><div><h3>{{ m.user.name }}</h3><p class="soft">{{ m.user.college or 'Location not specified' }}</p></div><span class="match-percent">{{ m.score }}%<small>match</small></span></div>
+{% if m.clashes %}<p><strong>Different preferences:</strong> {{ m.clashes|join(', ') }}</p>{% else %}<p>✓ No major differences in quiz answers.</p>{% endif %}
+{% if connection and connection.status=='pending' and connection.recipient_id==user.id %}
+<div class="connection-message"><strong>Incoming roommate request</strong><p>{{ connection.message }}</p></div>
+<form class="action-row" method="post" action="{{ url_for('update_request',rid=connection.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="return_to" value="matches"><button class="btn btn--primary" name="action" value="accepted">Accept roommate request</button><button class="btn" name="action" value="declined">Decline</button></form>
+{% elif connection and connection.status=='pending' %}
+<p class="status status--pending">Request sent · Awaiting response</p><form method="post" action="{{ url_for('update_request',rid=connection.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="return_to" value="matches"><button class="btn secondary" name="action" value="cancelled">Cancel request</button></form>
+{% elif connection and connection.status=='accepted' %}
+<p class="status status--accepted">Connection accepted</p><a class="btn btn--sm" href="{{ url_for('requests_page') }}#request-{{ connection.id }}">View connection</a> <a class="btn btn--primary btn--sm" href="{{ url_for('chat_page',other=m.user.id) }}">Chat</a>{{ invite_form(connection,move_in_homes) }}
+{% else %}
+<form method="post" action="{{ url_for('send_request') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="kind" value="roommate"><input type="hidden" name="target_id" value="{{ m.user.id }}"><div class="field"><label>Message</label><input name="message" maxlength="500" required value="Hi, would you like to discuss sharing a home?"></div><button class="btn btn--primary" type="submit">Send roommate request</button></form>
+{% endif %}
+{{ home_visits(homes_by_owner.get(m.user.id,[]), connection and connection.status=='accepted') }}
+</article>{% endfor %}</div>{% endif %}
+{% endblock %}

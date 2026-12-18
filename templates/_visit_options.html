@@ -1,0 +1,14 @@
+{% from "_convenience.html" import rating with context %}
+{% macro home_visits(homes, show_empty=false) %}
+{% if homes %}
+<details class="roommate-visit-options" {% if show_empty %}open{% endif %}>
+  <summary>Available homes · Request visit ({{ homes|length }})</summary>
+  {% for home in homes %}
+  <div class="roommate-home">
+    <div><strong>{{ home.title }}</strong><small>{{ home.college }} · {{ home.rent|inr }}/mo · {{ home.vacancies }} vacant</small>{{ rating(home) }}</div>
+    <a class="btn btn--sm" href="{{ url_for('detail',lid=home.id) }}#visit">Request visit</a>
+  </div>
+  {% endfor %}
+</details>
+{% elif show_empty %}<p class="soft">No available home listed by this connection yet. A roommate connection is not a booking.</p>{% endif %}
+{% endmacro %}

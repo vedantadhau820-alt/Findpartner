@@ -1,0 +1,27 @@
+{% extends "base.html" %}{% from "_convenience.html" import rating with context %}
+{% block title %}My account | FindPartner{% endblock %}
+{% block content %}
+<section class="page-heading"><div><p class="eyebrow">YOUR SPACE</p><h1>Welcome, {{ user.name.split()[0] }}!</h1><p>Manage your profile, listings and requests in one place.</p></div><a class="btn btn--primary" href="{{ url_for('pin_page') }}">+ Add a listing</a></section>
+<section class="profile-card"><div class="avatar">{{ user.name[:1]|upper }}</div><div><h2>{{ user.name }}</h2><p>{{ user.email }}</p><p>{{ user.college or 'Location not added' }}</p></div><a class="btn" href="{{ url_for('edit_profile') }}">Edit profile</a><a class="btn" href="{{ url_for('quiz_page') }}">Update quiz</a></section>
+<div class="stats-grid">
+<div class="stat-card"><span>My listings</span><strong>{{ mine|length }}</strong></div>
+<div class="stat-card"><span>Roommate matches</span><strong>{{ '-' if match_count is none else match_count }}</strong></div>
+<div class="stat-card"><span>Requests sent</span><strong>{{ sent }}</strong></div>
+<div class="stat-card"><span>Requests received</span><strong>{{ received }}</strong></div>
+</div>
+<div class="section-head"><div><h2>My properties</h2><p>Manage your listings, photos and verification requests.</p></div><a href="{{ url_for('pin_page') }}" class="btn btn--primary">List a property</a></div>
+<div class="property-list">
+{% for l in mine %}
+<article class="manage-card">
+{% if l.image_path %}<img src="{{ url_for('static',filename=l.image_path) }}" alt="{{ l.title }}">{% else %}<div class="manage-placeholder">No photo</div>{% endif %}
+<div class="manage-info"><h3><a href="{{ url_for('detail',lid=l.id) }}">{{ l.title }}</a></h3><p>{{ l.college or 'Location not specified' }} · {{ l.rent|inr }}/month</p><p>{{ l.capacity }} capacity · {{ l.existing_residents }} existing · {{ l.confirmed_count }} confirmed · {{ l.vacancies }} vacant</p>
+{{ rating(l) }}{% if l.verified %}<span class="status status--accepted">✓ Verified listing</span>{% elif l.verification_requested %}<span class="status status--pending">Verification requested</span>{% else %}<span class="status">Not verified</span>{% endif %}</div>
+<details class="property-settings"><summary>⚙️ Edit occupancy and amenities</summary><form method="post" action="{{ url_for('update_residents',lid=l.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><label>🛏️ Total capacity <input type="number" name="capacity" min="1" max="100" value="{{ l.capacity }}" required></label><label>👥 Existing residents <input type="number" name="existing_residents" min="0" value="{{ l.existing_residents }}" required></label><p>Confirmed bookings: {{ l.confirmed_count }} · Vacancies: {{ l.vacancies }}</p><button class="btn" type="submit">Save occupancy</button></form><form method="post" action="{{ url_for('update_amenities',lid=l.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><h4>🏡 Amenities</h4><div class="amenity-grid">{% for key, amenity in amenities.items() %}<label class="amenity-option"><input type="checkbox" name="{{ key }}" value="available" {{ 'checked' if (l.amenities or {}).get(key) else '' }}> {{ amenity[0] }} {{ amenity[1] }}</label>{% endfor %}</div><button class="btn" type="submit">Save amenities</button></form></details>
+<div class="manage-actions"><a class="btn" href="{{ url_for('edit_listing',lid=l.id) }}">Edit details</a><a class="btn" href="{{ url_for('detail',lid=l.id) }}">View</a>
+{% if not l.verified and not l.verification_requested %}<form method="post" action="{{ url_for('request_verification',lid=l.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button type="submit">Request verification</button></form>{% endif %}
+<form method="post" action="{{ url_for('delete_listing',lid=l.id) }}" onsubmit="return confirm('Delete this listing permanently? Unconfirmed requests and reviews will be removed. Confirmed stays and expense groups prevent deletion.')"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="btn btn--danger" type="submit">Delete</button></form></div>
+</article>
+{% else %}<div class="empty-state"><h3>No listings yet</h3><p>Add your first room, flat or PG so people can find it.</p><a class="btn btn--primary" href="{{ url_for('pin_page') }}">Add a listing</a></div>{% endfor %}
+</div>
+<div class="quick-links"><a href="{{ url_for('requests_page') }}">📨 View my requests</a><a href="{{ url_for('matches_page') }}">👥 Explore roommates</a><a href="{{ url_for('flat_page') }}">🧾 Manage expenses</a></div>
+{% endblock %}

@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Log in' if mode == 'login' else 'Sign up' }} | FindPartner{% endblock %}
+{% block content %}
+<div class="auth"><aside class="auth-art"><span class="brand-mark">⌂</span><h2>Find the right home.<br>Live better together.</h2><p>Discover accommodation, compare lifestyle preferences, and organize shared living in one place.</p><div class="auth-features"><span>Explore rooms and flats</span><span>Find compatible roommates</span><span>Manage shared expenses</span></div></aside><div class="auth-content">
+  <div>{% if mode == 'login' %}<h1>Welcome back</h1><p>Log in to see your saved listings, matches and expenses.</p>
+  {% else %}<h1>Create your account</h1><p>Sign up, answer a quick lifestyle quiz, and discover compatible roommates.</p>{% endif %}
+    </div>
+  <form class="notice" data-api="/api/{{ mode }}" data-next="/dashboard">
+    <h2 style="margin-top:.6rem">{{ 'Log in' if mode == 'login' else 'Sign up' }}</h2>
+    {% if mode == 'signup' %}
+    <div class="field"><label for="name">Name</label><input id="name" name="name" autocomplete="name" required></div>
+    <div class="field"><label for="area">Area / City</label><input id="area" name="area" placeholder="e.g. Pune"></div>
+    <div class="field"><label for="gender">I am</label><select id="gender" name="gender"><option value="">Prefer not to say</option><option value="female">Female</option><option value="male">Male</option><option value="other">Other</option></select></div>
+    {% endif %}
+    <div class="field"><label for="email">Email address</label><input id="email" name="email" type="email" autocomplete="email" required></div>
+    <div class="field"><label for="password">Password</label><input maxlength="128" id="password" name="password" type="password" minlength="{{ 8 if mode == 'signup' else 1 }}" autocomplete="{{ 'new-password' if mode == 'signup' else 'current-password' }}" required></div>
+    <p class="err" data-error role="alert"></p>
+    <button class="btn btn--primary" type="submit">{{ 'Log in' if mode == 'login' else 'Create account' }}</button>
+    <a class="btn" href="{{ url_for('signup_page' if mode == 'login' else 'login_page') }}">{{ 'New here? Sign up' if mode == 'login' else 'Have an account? Log in' }}</a>
+  </form>
+</div></div>
+{% endblock %}

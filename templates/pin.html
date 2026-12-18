@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}List your place | FindPartner{% endblock %}
+{% block content %}
+<section style="padding-block:2.5rem;max-width:800px;margin:auto">
+  <h1>List a room or property</h1>
+  <form class="notice" data-api="/api/listings" data-next="/listing/{id}"><span class="tape"></span>
+    <div class="field" style="margin-top:.8rem"><label for="title">Property title</label><input id="title" name="title" placeholder="Bright 1BHK near the market" required></div>
+    <div class="field"><label for="kind">Type</label><select id="kind" name="kind"><option value="room">Room</option><option value="pg">PG</option><option value="hostel">Hostel</option><option value="flat">Flat</option></select></div>
+    <div class="field"><label for="occupancy_status">Room status</label><select id="occupancy_status" name="occupancy_status"><option value="available">Completely vacant</option><option value="has_roommate">Already has roommates</option></select></div>
+    <label class="check"><input type="checkbox" name="seeking_roommate"> I am looking for a roommate to join this home</label><div class="occupancy-editor"><h2>🛏️ Room capacity and vacancies</h2><p class="soft">Count existing residents now. Confirmed bookings will automatically reduce vacancies.</p>
+    <div class="field"><label for="capacity">Total number of people this room can accommodate</label><input type="number" id="capacity" name="capacity" data-type="int" min="1" max="100" value="2" required></div>
+    <div class="field"><label for="existing_residents">👥 How many people already live here?</label><input type="number" id="existing_residents" name="existing_residents" data-type="int" min="0" value="0" required></div></div>
+    <fieldset class="amenity-editor"><legend>🏡 Available amenities</legend><p class="soft">Tick only amenities that are available. Unchecked facilities will appear as not available.</p><div class="amenity-grid">
+    {% for key, amenity in amenities.items() %}<label class="amenity-option"><input type="checkbox" name="amenity_{{ key }}" data-amenity="{{ key }}"><span>{{ amenity[0] }} {{ amenity[1] }}</span></label>{% endfor %}</div></fieldset>
+    <div class="field"><label for="rent">Rent per month</label><input id="rent" name="rent" type="number" min="1" max="10000000" data-type="int" inputmode="numeric" required></div>
+    <div class="field"><label for="photo">Room photo (JPG, PNG or WEBP)</label><input id="photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp"><small>Maximum 5 MB</small></div>
+    <label class="check"><input type="checkbox" name="private_room"> Single sharing / private room</label>
+    <div class="field"><label for="deposit">Deposit</label><input id="deposit" name="deposit" type="number" min="0" max="10000000" data-type="int" inputmode="numeric"></div>
+    <div class="field"><label for="area">Area / City</label><input id="area" name="area" placeholder="e.g. Baner, Pune" required></div>
+    <div class="field"><label for="lat">Map latitude (optional)</label><input id="lat" name="lat" data-type="float" inputmode="decimal" placeholder="18.4895"></div>
+    <div class="field"><label for="lng">Map longitude (optional)</label><input id="lng" name="lng" data-type="float" inputmode="decimal" placeholder="73.8180"></div>
+    <div class="field"><label for="description">Describe your property</label><textarea id="description" name="description" rows="3" class="mono-area"></textarea></div>
+    <div class="field nearby-field"><label>📍 Nearby places</label><p class="soft">Add useful places close to the room. No special format needed.</p>
+      <p class="soft">Add shops, transport and other nearby facilities. The convenience rating uses medical/pharmacy, hospital and public transport distances.</p><div id="place-rows"><div class="place-row"><select aria-label="Facility category" class="place-kind">{% for kind,label in facility_options.items() if kind != 'bus' %}<option value="{{ kind }}">{{ label }}</option>{% endfor %}</select><input class="place-name" aria-label="Facility name" placeholder="Place name" list="place-suggestions"><input class="place-distance" aria-label="Distance in metres" type="number" min="0" max="100000" placeholder="Distance (m)"><button class="place-remove" type="button" aria-label="Remove facility">×</button></div></div>
+      <datalist id="place-suggestions">{% for kind,label in facility_options.items() if kind != 'bus' %}<option value="{{ label }}">{% endfor %}</datalist><button type="button" class="btn btn--sm" id="add-place">＋ Add another place</button></div>
+    <label class="check"><input type="checkbox" name="women_only"> Women only</label>
+    <label class="check"><input type="checkbox" name="men_only"> Men only</label>
+    <label class="check"><input type="checkbox" name="curfew_free"> No curfew</label>
+    <label class="check"><input type="checkbox" name="mess"> Food available</label>
+    <p class="err" data-error role="alert"></p>
+    <button class="btn btn--primary" type="submit">Publish listing</button>
+  </form>
+</section>
+{% endblock %}

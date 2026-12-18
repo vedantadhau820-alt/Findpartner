@@ -1,0 +1,59 @@
+{% extends "base.html" %}{% from "_convenience.html" import breakdown with context %}
+{% block title %}{{ l.title }} | FindPartner{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static',filename='vendor/leaflet/leaflet.css') }}">{% endblock %}
+{% block content %}
+<div class="layout layout--flip" style="padding-top:2.5rem">
+  <div>
+    <div class="stamp-row">
+      {% if l.verified %}<span class="stamp stamp--big">Verified listing</span>{% endif %}
+      {% if l.women_only %}<span class="stamp stamp--brick stamp--big">Women only</span>{% endif %}
+      {% if l.men_only %}<span class="stamp stamp--brick stamp--big">Men only</span>{% endif %}</div>
+    <h1>{{ l.title }}</h1><p class="meta">{{ l.college }} · {{ l.kind|title }} · {{ "Single sharing" if l.private_room else "Shared accommodation" }}</p>{% if l.seeking_roommate %}<p class="status status--accepted">Looking for a roommate</p>{% endif %}<div class="detail-price">{{ l.rent|inr }} <small>/ month</small> <span>Deposit {{ l.deposit|inr }}</span></div>{% if l.verified %}<p class="soft">Manually reviewed listing content only; not identity verification or physical inspection.</p>{% endif %}{% if user %}<form method="post" action="{{ url_for('toggle_saved',lid=l.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="secondary" type="submit">{{ '♥ Remove from saved' if l.id in saved_ids else '♡ Save home' }}</button></form>{% endif %}
+    {% if l.image_path %}<img class="detail-photo" src="{{ url_for('static', filename=l.image_path) }}" alt="Photo of {{ l.title }}">{% if l.image_path.startswith("demo/") %}<p class="soft">Illustrative reference photo — this listing is fictional.</p>{% endif %}{% else %}<p>No room photo uploaded yet.</p>{% endif %}
+    <div class="occupancy-summary"><div><span>🛏️ Total capacity</span><strong>{{ l.capacity }}</strong></div><div><span>Existing residents</span><strong>{{ l.existing_residents }}</strong></div><div><span>Confirmed residents</span><strong>{{ l.confirmed_count }}</strong></div><div><span>Vacant spaces</span><strong>{{ l.vacancies }}</strong></div></div>
+    <section class="panel"><h2>🏡 Amenities</h2><div class="amenity-grid">{% for key, amenity in amenities.items() %}<div class="amenity-state {{ 'is-available' if (l.amenities or {}).get(key) else 'is-unavailable' }}">{{ '✓' if (l.amenities or {}).get(key) else '✕' }} {{ amenity[0] }} {{ amenity[1] }} <small>{{ 'Available' if (l.amenities or {}).get(key) else 'Not available' }}</small></div>{% endfor %}</div></section>
+    {% if l.private_room %}<p><b>Private room - you do not need to share.</b></p>{% endif %}
+    {% if user and user.id != l.owner_id  %}
+    <section class="booking-panel" id="visit"><h2>{{ 'Request to join this home' if l.seeking_roommate else 'Request this private room' if l.private_room else 'Request this place' }}</h2>
+      <p>This request is for visiting and viewing the property only. The owner must send a separate final booking offer after your visit.</p>
+      {% if l.vacancies > 0 %}<form method="post" action="{{ url_for('send_request') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="hidden" name="kind" value="room"><input type="hidden" name="target_id" value="{{ l.owner_id }}"><input type="hidden" name="listing_id" value="{{ l.id }}">
+        <div class="field"><label for="move_in_date">Preferred move-in date (optional)</label><input type="date" id="move_in_date" name="move_in_date" min="{{ today }}"></div>
+        <div class="field"><label for="message">Message to owner</label><textarea id="message" name="message" maxlength="500" required rows="3">Hello, I'm interested in this place. Is it available?</textarea></div>
+        <button class="btn btn--primary" type="submit">Request a visit</button>
+      </form>{% else %}<p class="status status--declined">🔒 Fully occupied — no spaces available.</p>{% endif %}</section>
+    {% elif not user %}<p><a class="btn btn--primary" href="{{ url_for('login_page', next=request.path) }}">Log in to request this place</a></p>{% endif %}
+    {% if user.id != l.owner_id %}{% if can_chat %}<p><a class="btn btn--primary" href="{{ url_for('chat_page',other=l.owner_id) }}">Chat with owner</a></p>{% else %}<p class="soft">Chat with the owner unlocks after a request is accepted.</p>{% endif %}{% endif %}
+    
+    {% if l.description %}<p>{{ l.description }}</p>{% endif %}
+    {{ breakdown(l) }}
+    <h2>Around the corner</h2>{% if l.image_path and l.image_path.startswith("demo/") %}<p class="soft">Nearby facilities and map coordinates are fictional demonstrations.</p>{% endif %}
+    <div class="nearby">
+      {% if l.lat is not none and l.lng is not none %}<div class="map-frame" id="map" data-lat="{{ l.lat }}" data-lng="{{ l.lng }}" data-places='{{ places_json|tojson }}' role="img" aria-label="Map of places near this room"></div>
+      {% else %}<div class="notice notice--empty"><p>No map pin for this room yet.</p></div>{% endif %}
+      <aside class="receipt" aria-label="Reported facility distances">
+        <h3>Nearby places</h3>
+        {% if places %}<ul>{% for p in places %}<li><span>{{ p.name }}<small class="facility-category">{{ facility_options.get(p.kind, p.kind|replace('_',' ')|title) }}</small></span><span>{{ p.distance_m|dist }}</span></li>{% endfor %}</ul>
+        {% else %}<p>Nothing listed nearby. Ask the owner.</p>{% endif %}
+
+      </aside>
+    </div>
+    <h2 style="margin-top:2.5rem">Property reviews</h2>
+    {% for r in l.reviews %}<blockquote class="review">{{ r.body }}<cite>{{ r.user.name }}{% if r.verified_tenant %} &middot; confirmed resident{% endif %}</cite></blockquote>
+    {% else %}<p>No reviews yet. Stayed here? Say so below.</p>{% endfor %}
+    {% if user and user.id != l.owner_id %}
+    <form data-api="/api/listings/{{ l.id }}/reviews" class="field" style="max-width:520px">
+      <label for="body">Your review</label><textarea id="body" name="body" rows="3" class="mono-area" required></textarea>
+      <p class="err" data-error role="alert"></p><button class="btn btn--sm" type="submit">Post review</button></form>
+    {% elif not user %}<p><a href="{{ url_for('login_page', next=request.path) }}">Log in</a> to write a review.</p>{% endif %}
+  </div>
+  <aside class="notice" style="align-self:start"><span class="tape"></span>
+    <h3 style="margin-top:.6rem">Lifestyle compatibility</h3>
+    {% if compatibility is not none %}<p class="compat-score">{{ compatibility }}% match with the person who listed this place</p><p>Based on your lifestyle quiz answers.</p>{% elif user and user.id == l.owner_id %}<p>You own this listing.</p>{% else %}<p>Sign in and complete the lifestyle quiz to see your match percentage with the listing owner (if they have completed it).</p>{% endif %}
+    <p>Compatibility is a suggestion, not a guarantee. Discuss preferences before deciding.</p>
+    <a class="btn btn--primary" href="{{ url_for('quiz_page') }}">{{ "Update my quiz" if user else "Sign in to see match" }}</a>
+    <p style="margin-top:1rem">Roommate agreements are available to owners and confirmed residents.</p>{% if can_agree %}<a href="{{ url_for('agreement_page',lid=l.id) }}">Open agreement</a>{% endif %}
+  </aside>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static',filename='vendor/leaflet/leaflet.js') }}"></script>{% endblock %}

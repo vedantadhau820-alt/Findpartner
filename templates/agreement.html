@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Roommate agreement | FindPartner{% endblock %}
+{% block content %}
+<section style="padding-block:2.5rem">
+<article class="form-paper">
+  <h2>Roommate Agreement</h2><p class="soft">A shared household checklist, not a legally certified rental contract.</p>
+  <p class="mono soft" style="text-align:center">{{ l.title }}</p>
+  {% if ag %}
+    {% if not signed %}<span class="stamp stamp--brick">Not yet signed</span>{% endif %}
+    {% for c in ag.clauses %}<div class="clause"><b>{{ loop.index }}.</b><p>{{ c.before }} <span class="blank">{{ c.value }}</span> {{ c.after }}</p></div>{% endfor %}
+    <p class="mono">Signed by: {% if signed %}{% for uid in signed %}{{ names[uid] }} ({{ signed[uid].signed_at.strftime("%d %b %Y, %H:%M") }} UTC){{ ', ' if not loop.last }}{% endfor %}{% else %}nobody yet{% endif %}</p>
+    <h3>Participants</h3>{% for person in participants %}<p>{{ person.name }} — {{ "Acknowledged" if person.id in signed else "Awaiting acceptance" }}</p>{% endfor %}
+    <p><a class="btn" href="{{ url_for('agreement_page',lid=l.id,draft=1) }}">Draft revised rules</a></p>
+    {% if user.id not in signed %}<p class="err" data-error role="alert"></p><button class="btn btn--primary" data-sign="/api/agreements/{{ ag.id }}/sign">Acknowledge rules</button>{% endif %}
+  {% else %}
+    <form id="agreement-form" data-url="/api/listings/{{ l.id }}/agreement">
+      {% for c in defaults %}<div class="clause"><b>{{ loop.index }}.</b><p>{{ c.before }}
+        <input class="blank" style="border:0;border-bottom:2px solid var(--ink);background:transparent;font:inherit;width:12ch" data-before="{{ c.before }}" data-after="{{ c.after }}" value="{{ c.value }}" aria-label="Clause {{ loop.index }} value"> {{ c.after }}</p></div>{% endfor %}
+      <p class="err" data-error role="alert"></p>
+      <button class="btn btn--primary" type="submit">Draft the agreement</button>
+    </form>
+  {% endif %}
+{% if history %}<h3>Previous versions</h3>{% for item in history %}<p><a href="{{ url_for('agreement_page',lid=l.id,version=item.id) }}">Agreement {{ item.id }} · {{ item.created_at.strftime("%d %b %Y") }}</a></p>{% endfor %}{% endif %}</article></section>
+{% endblock %}

@@ -1,0 +1,70 @@
+{% macro invite_form(connection, homes) %}
+{% if homes %}
+<details class="move-in-options">
+  <summary>Add roommate to home & expenses</summary>
+  <form method="post" action="{{ url_for('invite_roommate_move_in') }}" class="move-in-invite">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="connection_id" value="{{ connection.id }}">
+    <label for="home-{{ connection.id }}">Select the home you own or currently live in</label>
+    <select id="home-{{ connection.id }}" name="listing_id" required>
+      {% for home in homes %}<option value="{{ home.id }}">{{ home.title }} · {{ home.vacancies }} vacant{% if home.existing_residents %} · {{ home.existing_residents }} existing{% endif %}</option>{% endfor %}
+    </select>
+    <p class="soft">Your roommate accepts first, then the owner confirms residence. No repeat property booking is needed.</p>
+    <button class="btn btn--primary" type="submit">Invite roommate</button>
+  </form>
+</details>
+{% else %}<p class="soft">To add this roommate to shared expenses, you need a home you own or a confirmed residence.</p>{% endif %}
+{% endmacro %}
+
+{% macro status_form(invitation, action, label, primary=false) %}
+<form method="post" action="{{ url_for('update_request',rid=invitation.id) }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <button class="btn {{ 'btn--primary' if primary else 'secondary' }}" name="action" value="{{ action }}">{{ label }}</button>
+</form>
+{% endmacro %}
+
+{% macro move_in_cards(move_ins) %}
+<section class="panel move-in-section">
+  <div class="section-head"><div><h2>Roommate move-ins</h2><p class="soft">Confirm a shared residence before adding someone to expenses.</p></div></div>
+  {% for r in move_ins %}
+  <article class="request-card move-in-card" id="move-in-{{ r.id }}">
+    <div class="request-top">
+      <h3>{{ r.recipient.name }} · {{ r.listing.title }}</h3>
+      {% if r.booking_status=='confirmed' %}<span class="status status--accepted">Residence confirmed</span>
+      {% elif r.status=='accepted' %}<span class="status status--pending">Awaiting owner confirmation</span>
+      {% elif r.status=='pending' %}<span class="status status--pending">Awaiting roommate acceptance</span>
+      {% else %}<span class="status status--{{ r.status }}">{{ r.status|capitalize }}</span>{% endif %}
+    </div>
+    <p class="soft">Invited by {{ r.sender.name }} · <a href="{{ url_for('detail',lid=r.listing_id) }}">View home</a></p>
+    <div class="booking-progress move-in-progress" aria-label="Move-in progress">
+      <span class="done">1 · Invited</span>
+      <span class="{{ 'done' if r.status=='accepted' }}">2 · Roommate accepted</span>
+      <span class="{{ 'done' if r.booking_status=='confirmed' }}">3 · Residence confirmed</span>
+    </div>
+    {% if r.status=='accepted' and user.id in (r.sender_id,r.recipient_id) %}<p><a class="btn" href="{{ url_for('chat_page',other=r.sender_id if user.id==r.recipient_id else r.recipient_id) }}">Chat with roommate</a></p>{% endif %}
+    {% if r.booking_status=='confirmed' %}
+      <p class="soft">Confirmed resident added to the shared expense group. Previous expense shares are unchanged.</p>
+      {% if r.listing_id in active_home_ids %}<a class="btn" href="{{ url_for('flat_page') }}">Open shared expenses</a>{% endif %}
+    {% elif r.status=='pending' %}
+      {% if user.id==r.recipient_id %}<p>Accept if you intend to share this residence and its future expense records.</p><div class="action-row">{{ status_form(r,'accepted','Accept move-in',true) }}{{ status_form(r,'declined','Decline') }}</div>
+      {% elif user.id==r.sender_id %}<div class="action-row">{{ status_form(r,'cancelled','Cancel invitation') }}</div>{% endif %}
+    {% elif r.status=='accepted' %}
+      {% if user.id==r.listing.owner_id %}
+        <form method="post" action="{{ url_for('approve_move_in',rid=r.id) }}" class="move-in-approval">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <fieldset><legend>Confirm actual occupancy</legend>
+            <label class="check"><input type="radio" name="occupancy_mode" value="new" required checked> New resident · uses a vacancy</label>
+            <label class="check"><input type="radio" name="occupancy_mode" value="existing" required> Already living here and counted in existing residents · converts an existing place</label>
+            {% if user.id!=r.recipient_id %}<label class="check"><input type="checkbox" name="owner_already_resident" value="1"> I (the owner) already live here and am counted in existing residents. Include my account in the expense group too.</label>{% endif %}
+          </fieldset>
+          <p class="soft">{{ r.listing.capacity }} capacity · {{ r.listing.existing_residents }} existing · {{ r.listing.confirmed_count }} confirmed · {{ r.listing.vacancies }} vacant</p>
+          <button class="btn btn--primary" name="action" value="confirm" type="submit">Confirm move-in &amp; add roommate</button>
+        </form>
+        <form method="post" action="{{ url_for('approve_move_in',rid=r.id) }}" class="move-in-decline"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="btn secondary" name="action" value="decline">Decline move-in</button></form>
+      {% elif user.id==r.sender_id %}<p>Waiting for the property owner to confirm residence.</p>{{ status_form(r,'cancelled','Cancel invitation') }}
+      {% elif user.id==r.recipient_id %}<p>Waiting for the property owner to confirm residence.</p>{{ status_form(r,'declined','Withdraw acceptance') }}{% endif %}
+    {% endif %}
+  </article>
+  {% else %}<div class="empty-state"><h3>No move-in invitations yet</h3><p>Accept a roommate connection below, then use Add roommate to home & expenses.</p></div>{% endfor %}
+</section>
+{% endmacro %}

@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Chat with {{ partner.name }} | FindPartner{% endblock %}
+{% block content %}
+<section class="chat-shell">
+  <a class="chat-back" href="{{ url_for('chat_inbox') }}">← All conversations</a>
+  <section class="panel chat-panel" id="chat-panel" data-url="{{ url_for('chat_messages',other=partner.id) }}" data-read-url="{{ url_for('chat_read',other=partner.id) }}" data-older="{{ 'yes' if older_page else 'no' }}">
+    <header class="chat-header">
+      <span class="avatar">{{ partner.name[:1]|upper }}</span>
+      <div class="chat-heading"><h1>{{ partner.name }}</h1><p class="soft" id="chat-status">{{ 'Messaging available' if state.can_send else 'Messaging paused' }}</p></div>
+      <form method="post" action="{{ url_for('chat_block',other=partner.id) }}" id="chat-block-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button class="btn secondary btn--sm" name="action" value="{{ 'unblock' if state.blocked_by_me else 'block' }}" type="submit">{{ 'Unblock' if state.blocked_by_me else 'Block chat' }}</button>
+      </form>
+    </header>
+    <p class="chat-safety">Keep the conversation about your shared-living preferences and listings. Do not share passwords, personal documents or payment information.</p>
+    <div class="chat-history-nav">
+      {% if older_page %}<a href="{{ url_for('chat_page',other=partner.id) }}">Back to latest messages</a>{% endif %}
+      <a id="chat-older" href="{{ url_for('chat_page',other=partner.id,before=messages[0].id) if more and messages else '#' }}" {{ 'hidden' if not more or not messages }}>Older messages</a>
+    </div>
+    <div class="chat-history" id="chat-history" role="log" aria-label="Conversation messages" aria-live="polite">
+      {% for m in messages %}
+      <div class="chat-message {{ 'mine' if m.mine else 'theirs' }}" data-message-id="{{ m.id }}"><div class="chat-bubble"><p>{{ m.body }}</p><small>{{ m.time }}</small></div></div>
+      {% else %}<div class="chat-empty" id="chat-empty">No messages yet. {% if state.can_send %}Start a conversation about the home or household preferences.{% endif %}</div>{% endfor %}
+    </div>
+    {% if not older_page %}
+    <p class="chat-paused" id="chat-paused" {{ 'hidden' if state.can_send }}>{{ 'You have blocked this conversation.' if state.blocked_by_me else 'Messaging is paused. You can still read your past messages.' }}</p>
+    <form id="chat-compose" class="chat-compose" {{ 'hidden' if not state.can_send }}>
+      <label class="chat-compose-label" for="chat-body">Message</label>
+      <div class="chat-compose-row"><textarea id="chat-body" maxlength="1000" rows="2" placeholder="Write a message…" required></textarea><button class="btn btn--primary" type="submit">Send</button></div>
+      <p id="chat-error" class="err" role="alert"></p>
+    </form>
+    <noscript><p>Enable JavaScript to send and refresh messages.</p></noscript>
+    {% endif %}
+  </section>
+</section>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static',filename='chat.js') }}" defer></script>{% endblock %}

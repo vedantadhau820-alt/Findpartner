@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Lifestyle quiz | FindPartner{% endblock %}
+{% block content %}
+<form class="quiz" id="quiz" data-total="{{ questions|length }}">
+  <div class="quiz-intro"><span class="quiz-icon">🏡</span><h1>Tell us about your lifestyle</h1><p>Answer 8 quick questions to see compatibility percentages with other members. You can update your answers later.</p><div class="quiz-progress"><span id="quiz-progress"></span></div></div>
+  {% for key, text, options, _ in questions %}
+  <fieldset class="quiz-step" data-key="{{ key }}" {% if not loop.first %}hidden{% endif %}>
+    <legend class="quiz__count">Question {{ loop.index }} of {{ questions|length }}</legend>
+    <div class="quiz-question-icon">{{ ["🌙","👥","🧹","🎧","🍳","⏰","🏠","💸"][loop.index0] }}</div><h2>{{ text }}</h2>
+    <div class="quiz__choices">
+      {% for opt in options %}<label class="choice"><input type="radio" name="{{ key }}" value="{{ loop.index0 }}" {% if saved and saved.answers.get(key) == loop.index0 %}checked{% endif %}><span>{{ ["◯","◇","✓"][loop.index0] }} &nbsp; {{ opt }}</span></label>{% endfor %}
+    </div>
+  </fieldset>
+  {% endfor %}
+  <p class="err" data-error role="alert"></p>
+  <div><button class="btn" type="button" id="quiz-back">Back</button> <button class="btn btn--primary" type="button" id="quiz-next">Next</button></div>
+</form>
+{% endblock %}
